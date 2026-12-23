@@ -18,6 +18,8 @@ You need Bash, JDK 21 and Maven 3.9. Swap in your own [CSV exports](docs/operato
 ./run explain examples/cutoff.csv examples/producer.csv examples/consumer.csv 5
 ```
 
+It prints CSV. The important columns:
+
 | Hour | Stream | SQL | Drift | Cause | Grace needed |
 |---|---:|---:|---:|---|---:|
 | retail EUR 500000 | €120 | €85 | +€35 | late, offsets `0@41` and `0@42` | 133 min |
