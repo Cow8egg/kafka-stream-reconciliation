@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" role="img" aria-label="Wrong revenue falls and stream state grows as the grace period gets longer">
+<style>text{font:13px system-ui,sans-serif}.t{font-weight:600;font-size:15px;fill:#191919}.l{fill:#191919}.m{fill:#666666}.c{text-anchor:middle}.e{text-anchor:end}</style>
+<rect width="760" height="500" fill="#ffffff"/>
+<text x="16" y="32" class="t">Hourly EUR revenue the stream got wrong, thousand euros</text>
+<path d="M78 202.0H726" stroke="#e6e6e6"/>
+<text x="68" y="206.0" class="m e">0</text>
+<path d="M78 164.5H726" stroke="#e6e6e6"/>
+<text x="68" y="168.5" class="m e">300</text>
+<path d="M78 127.0H726" stroke="#e6e6e6"/>
+<text x="68" y="131.0" class="m e">600</text>
+<path d="M78 89.5H726" stroke="#e6e6e6"/>
+<text x="68" y="93.5" class="m e">900</text>
+<path d="M78 52.0H726" stroke="#e6e6e6"/>
+<text x="68" y="56.0" class="m e">1,200</text>
+<polyline points="78.0,70.2 124.3,99.0 170.6,113.8 216.9,129.4 263.1,138.2 309.4,150.4 355.7,166.5 402.0,177.3 448.3,185.4 494.6,193.7 540.9,195.2 587.1,197.8 633.4,199.8 679.7,202.0 726.0,202.0" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="78.0" cy="70.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="124.3" cy="99.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="170.6" cy="113.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="170.6" y="101.8" class="l c">705</text>
+<circle cx="216.9" cy="129.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="263.1" cy="138.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="309.4" cy="150.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="355.7" cy="166.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="355.7" y="154.5" class="l c">284</text>
+<circle cx="402.0" cy="177.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="448.3" cy="185.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="494.6" cy="193.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="494.6" y="181.7" class="l c">66</text>
+<circle cx="540.9" cy="195.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="587.1" cy="197.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="633.4" cy="199.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="679.7" cy="202.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="679.7" y="190.0" class="l c">0</text>
+<circle cx="726.0" cy="202.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="16" y="256" class="t">Postings Flink has to keep open at the peak</text>
+<path d="M78 426.0H726" stroke="#e6e6e6"/>
+<text x="68" y="430.0" class="m e">0</text>
+<path d="M78 388.5H726" stroke="#e6e6e6"/>
+<text x="68" y="392.5" class="m e">10,000</text>
+<path d="M78 351.0H726" stroke="#e6e6e6"/>
+<text x="68" y="355.0" class="m e">20,000</text>
+<path d="M78 313.5H726" stroke="#e6e6e6"/>
+<text x="68" y="317.5" class="m e">30,000</text>
+<path d="M78 276.0H726" stroke="#e6e6e6"/>
+<text x="68" y="280.0" class="m e">40,000</text>
+<polyline points="78.0,420.4 124.3,420.3 170.6,420.1 216.9,419.6 263.1,419.2 309.4,417.8 355.7,415.2 402.0,412.5 448.3,409.9 494.6,404.6 540.9,399.3 587.1,388.8 633.4,378.3 679.7,357.3 726.0,293.8" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="78.0" cy="420.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="124.3" cy="420.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="170.6" cy="420.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="170.6" y="408.1" class="l c">1,580</text>
+<circle cx="216.9" cy="419.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="263.1" cy="419.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="309.4" cy="417.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="355.7" cy="415.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="355.7" y="403.2" class="l c">2,882</text>
+<circle cx="402.0" cy="412.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="448.3" cy="409.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="494.6" cy="404.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="494.6" y="392.6" class="l c">5,698</text>
+<circle cx="540.9" cy="399.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="587.1" cy="388.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="633.4" cy="378.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="679.7" cy="357.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="675.7" y="349.3" class="l e">18,325</text>
+<circle cx="726.0" cy="293.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="78.0" y="450" class="m c">1 min</text>
+<text x="124.3" y="450" class="m c">2 min</text>
+<text x="170.6" y="450" class="m c">5 min</text>
+<text x="216.9" y="450" class="m c">10 min</text>
+<text x="263.1" y="450" class="m c">15 min</text>
+<text x="309.4" y="450" class="m c">30 min</text>
+<text x="355.7" y="450" class="m c">1 h</text>
+<text x="402.0" y="450" class="m c">90 min</text>
+<text x="448.3" y="450" class="m c">2 h</text>
+<text x="494.6" y="450" class="m c">3 h</text>
+<text x="540.9" y="450" class="m c">4 h</text>
+<text x="587.1" y="450" class="m c">6 h</text>
+<text x="633.4" y="450" class="m c">8 h</text>
+<text x="679.7" y="450" class="m c">12 h</text>
+<text x="726.0" y="450" class="m c">24 h</text>
+<text x="402.0" y="480" class="m c">Grace period after the hour ends, steps not to scale. One million synthetic postings over 30 days.</text>
+</svg>

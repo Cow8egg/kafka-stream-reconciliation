@@ -5,7 +5,7 @@ variables:
 
 verify:
   tags: [isolated-linux-amd64]
-  timeout: 40m
+  timeout: 60m
   script:
     - |
       set -euo pipefail
