@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Usage: cloud/run google check|seed|submit [arguments] or cloud/run azure check|probe
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1:-}/${2:-}" in
+  google/check|azure/check) ;;
+  google/seed|google/submit|azure/probe)
+    [[ ${ALLOW_PAID_SYNTHETIC_LAB:-} == yes ]] || { echo 'Paid operations disabled. Read docs/cloud.md.' >&2; exit 2; } ;;
+  *) echo 'Usage: cloud/run google check|seed|submit [arguments] or cloud/run azure check|probe' >&2; exit 2 ;;
+esac
+umask 077
+provider=$1
+shift
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+trap 'exit 130' INT TERM
+cp pom.xml "$scratch/"
+mvn -B -ntp -f "$scratch/pom.xml" -P"$provider" dependency:copy-dependencies -DincludeScope=runtime
+lib=$scratch/target/dependency
+(cd "$lib"; shasum -a 256 ./*.jar | LC_ALL=C sort) >"$scratch/actual"
+diff -u "cloud/$provider.lock" "$scratch/actual"
+mkdir "$scratch/classes"
+sources=(src/main/java/reconcile/{Broker,Event,Fixtures,Repair,Settlement}.java cloud/Common.java cloud/"$provider"/*.java)
+javac --release 21 -Xlint:all,-processing,-serial,-classfile,-path -Werror -cp "$lib/*" -d "$scratch/classes" "${sources[@]}"
+javadoc -quiet -Xdoclint:all -Werror -classpath "$lib/*" -d "$scratch/docs" "${sources[@]}"
+jar cf "$scratch/probe.jar" -C "$scratch/classes" .
+case $provider in
+  google) main=reconcile.Google ;;
+  azure) main=reconcile.Azure ;;
+esac
+java @jvm.args -cp "$scratch/probe.jar:$lib/*" "$main" "$@"

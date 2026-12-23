@@ -1,0 +1,6 @@
+**
+!target/
+!target/dependency/
+!target/dependency/*.jar
+!target/reconcile-1.0.0.jar
+!jvm.args

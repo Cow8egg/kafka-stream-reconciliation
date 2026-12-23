@@ -1,0 +1,5 @@
+partition,offset,stream,id,revision,event_minute,ingested_minute,schema,currency,cents,order_id,kind
+1,61,retail,p18,1,30000012,30000017,1,USD,3000,order18,sale
+0,40,retail,p14,1,30000002,30000004,1,EUR,12000,order14,sale
+0,41,retail,r14,1,30000007,30000183,1,EUR,-2500,order14,refund
+0,42,retail,p14,2,30000020,30000192,1,EUR,11000,order14,revision

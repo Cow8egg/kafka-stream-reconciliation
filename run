@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Usage: ./run demo | kind | test | images | offline | compare CUTOFF PRODUCER CONSUMER GRACE
+set -euo pipefail
+cd "$(dirname "$0")"
+case ${1:-} in
+  -h|--help|help)
+    echo 'Usage: ./run demo | kind | test | images | offline | compare CUTOFF PRODUCER CONSUMER GRACE'
+    echo 'compare: inspect two independent exports with an explicit partition manifest and grace minutes'
+    echo 'demo: build and run in an isolated Docker Compose network'
+    echo 'kind: build and run on a new disposable kind cluster'
+    echo 'test: Java tests, dependency checks and JavaDoc'
+    echo 'images: keep stream-broker:local and stream-reconcile:local for review'
+    echo 'offline: run the two previously built local images without pulling'
+    exit 0 ;;
+  compare) [[ $# == 5 ]] || exit 2 ;;
+  demo|kind|test|images|offline) [[ $# == 1 ]] || exit 2 ;;
+  *) echo 'Try ./run help' >&2; exit 2 ;;
+esac
+umask 077
+scratch=$(mktemp -d)
+name="stream-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+export STREAM_TAG="$name"
+mode=$1
+if [[ $mode == images || $mode == offline ]]; then STREAM_TAG=local; fi
+compose() { docker compose -f compose.yaml -p "$name" "$@"; }
+cleanup() {
+  result=$?
+  trap - EXIT
+  if [[ -f $scratch/compose ]]; then compose down --volumes --timeout 15 || result=1; fi
+  if [[ -f $scratch/cluster ]]; then kind delete cluster --name "$name" || result=1; fi
+  if [[ $STREAM_TAG != local ]]; then
+    for app in stream-broker stream-reconcile; do
+      if [[ -f "$scratch/$app" ]]; then docker image rm "$app:$STREAM_TAG" >/dev/null || result=1; fi
+    done
+  fi
+  rm -rf -- "$scratch"
+  exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+echo "Run $name" >&2
+if [[ $mode != offline ]]; then
+  mkdir "$scratch/examples"
+  cp examples/{cutoff,producer,consumer}.csv "$scratch/examples/"
+  cp -R src pom.xml jvm.args Dockerfile broker.Dockerfile .dockerignore runtime.lock "$scratch/"
+  (
+    cd "$scratch"
+    mvn -B -ntp package dependency:copy-dependencies -DincludeScope=runtime >&2
+    for suite in CompareTest WindowsTest SettlementTest; do
+      report="target/surefire-reports/TEST-reconcile.$suite.xml"
+      grep -Eq '<testsuite .*tests="[1-9][0-9]*"' "$report"
+      grep -q 'skipped="0"' "$report"
+    done
+    LC_ALL=C shasum -a 256 target/dependency/*.jar | LC_ALL=C sort > actual.lock
+    diff -u runtime.lock actual.lock
+    javadoc -quiet -Xdoclint:all -Werror -classpath 'target/dependency/*' -d target/docs src/main/java/reconcile/*.java
+  )
+  if [[ $mode == compare ]]; then
+    java @jvm.args -Xmx1g -cp "$scratch/target/reconcile-1.0.0.jar:$scratch/target/dependency/*" reconcile.Compare "$2" "$3" "$4" "$5"
+    exit 0
+  fi
+  if [[ $mode == test ]]; then exit 0; fi
+  docker build -t "stream-broker:$STREAM_TAG" -f "$scratch/broker.Dockerfile" "$scratch"
+  touch "$scratch/stream-broker"
+  docker build -t "stream-reconcile:$STREAM_TAG" "$scratch"
+  touch "$scratch/stream-reconcile"
+  if [[ $mode == images ]]; then exit 0; fi
+fi
+if [[ $mode == kind ]]; then
+  export KUBECONFIG="$scratch/config"
+  node=kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+  clusters=$(kind get clusters)
+  if grep -Fqx "$name" <<< "$clusters"; then exit 2; fi
+  touch "$scratch/cluster"
+  kind create cluster --name "$name" --image "$node" --wait 120s
+  kube() { kubectl --context="kind-$name" --request-timeout=30s "$@"; }
+  [[ $(kube get nodes -o name) == "node/$name-control-plane" ]]
+  platform=$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')
+  docker save --platform="$platform" -o "$scratch/images.tar" "stream-broker:$name" "stream-reconcile:$name"
+  kind load image-archive --name "$name" "$scratch/images.tar"
+  sed "s/STREAM_TAG/$name/g" lab/job.yaml | kube create -f -
+  deadline=$((SECONDS+270))
+  while (( SECONDS < deadline )); do
+    status=$(kube get job replay -o 'jsonpath={.status.succeeded},{.status.failed}')
+    case "$status" in
+      1,*) kube logs job/replay -c replay; exit 0 ;;
+      *,1) kube logs job/replay -c replay; exit 1 ;;
+    esac
+    sleep 2
+  done
+  echo 'Replay job exceeded 270s' >&2
+  exit 1
+fi
+touch "$scratch/compose"
+compose up -d broker
+compose run --rm --no-deps -T replay

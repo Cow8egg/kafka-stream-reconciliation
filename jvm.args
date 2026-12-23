@@ -1,0 +1,5 @@
+--add-opens=java.base/java.util=ALL-UNNAMED
+--add-opens=java.base/java.lang=ALL-UNNAMED
+--add-opens=java.base/java.io=ALL-UNNAMED
+--add-opens=java.base/java.nio=ALL-UNNAMED
+-Djdk.serialFilter=!org.apache.beam.vendor.grpc.v1p69p0.com.google.common.collect.CompactHashMap*;!org.apache.beam.vendor.grpc.v1p69p0.com.google.common.collect.CompactHashSet*;!org.apache.beam.vendor.grpc.v1p69p0.com.google.common.collect.MapMakerInternalMap*;!org.apache.flink.shaded.guava32.com.google.common.collect.CompactHashMap*;!org.apache.flink.shaded.guava32.com.google.common.collect.CompactHashSet*;!org.apache.flink.shaded.guava32.com.google.common.collect.MapMakerInternalMap*

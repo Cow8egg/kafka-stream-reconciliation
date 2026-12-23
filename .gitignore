@@ -1,0 +1,11 @@
+/target/
+/private-exports/
+/reports/
+*.mv.db
+*.trace.db
+*.hprof
+.env
+*.pem
+*.p12
+*.key
+__pycache__/
