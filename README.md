@@ -25,6 +25,8 @@ It prints CSV. The important columns:
 | retail EUR 500000 | €120 | €85 | +€35 | late, offsets `0@41` and `0@42` | 133 min |
 | retail USD 500000 | $30 | $30 | 0 | | 0 |
 
+The Stream column is modelled from the exports and the grace period. To explain the numbers a real stream published, add [its windows file](docs/operators.md#run-the-stream-on-your-own-topic) as a fifth argument.
+
 `./run compare` rebuilds the wrong hours and certifies the result. `./run grace` prints the curve. `./run stream` publishes totals from your own Kafka topic. One million rows took 17 seconds and under 400 MB on the development Mac.
 
 ## Every cent has a cause
