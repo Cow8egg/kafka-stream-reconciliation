@@ -1,10 +1,10 @@
-# What the replay measured
+# Measurements
 
-One local synthetic fixture, JDK 21, Apache Kafka 4.4.0, Beam 2.79.0 and Flink 2.0.1. Each amount below is in cents. The three delivery schedules replay the same business events. Counts across schedules include those repeats.
+JDK 21, Apache Kafka 4.4.0, Beam 2.79.0 and Flink 2.0.1. All data is synthetic. Offline figures come from an Apple M5 Pro development machine, container figures from its Linux arm64 VM with three CPUs and 3 GiB for the Flink container. Other work ran at the same time. These are single observations, not capacity figures.
 
-## Incident trace
+## Two faults in mid-stream
 
-A fresh staged source export produced this excerpt with `./run demo`.
+`./run demo` first drains a small topic into a journal, then starts the live stream. This excerpt is from one run.
 
 ```text
 FAULT worker exit after sink ACK partition=0 offset=3 before cursor update
@@ -12,60 +12,74 @@ RETRY acknowledged offset=3 duplicate sink writes=0
 cutoffExclusive=15,12 lag=[0, 12]
 BLOCKED missing partition=1. Resuming from stored offsets.
 cutoffExclusive=15,12 lag=[0, 0]
+FAULT task manager killed with SIGKILL at posting 42313
+RESTORED checkpoint=22 afterMs=6041 feedNowAt=68869
+FAULT job manager and task manager killed at posting 84273
+RESUBMITTED from chk-36 afterMs=7076 feedNowAt=115389
+CAUGHT UP postings=120027 elapsedMs=25863
 schedule-currency-hour   first   +5m   repair   SQL   +180m
 delayed-EUR-0           12000 12000    8500  8500    8500
-delayed-EUR-1             700   700     700   700     700
-delayed-USD-0            3000  3000    3000  3000    3000
-fast-EUR-0               8500  8500    8500  8500    8500
 reverse-EUR-0            9500  8500    8500  8500    8500
-pastGrace=2 duplicateDeliveries=3 unsupportedSchema=3 disputedVersions=3
-repair=[delayed-EUR-0] repeatChanges=0 extraRetentionBucketMinutes=1575
-firstPaneMs=10287 convergedMs=10482 PASS exact amounts, coverage and revision histories at cutoff
++5m windows=81 drifted=73 lateCents=16889807 conflictCents=7994 missing=0 unexplained=0 sameAsUninterrupted=true
++180m windows=81 drifted=69 lateCents=1476866 conflictCents=0 missing=0 unexplained=0 sameAsUninterrupted=true
 ```
 
-[The worker](../src/main/java/reconcile/Worker.java) exits with code 73 after the fourth partition-0 journal write. On reopening, four rows exist but only three offsets have advanced. Replayed offset 3 is identical, so the primary key protects the sink and the cursor advances. With partition 1 deliberately withheld, all 12 of its records remain outstanding. Only the next run drains both partitions. The measured lag is broker end offset minus journal cursor. There is no Kafka consumer-group commit.
+**Journal.** [The worker](../src/main/java/reconcile/Worker.java) exits after the fourth write on partition 0 and before the cursor moves. On restart the primary key rejects the repeated offset 3. With partition 1 withheld, all 12 of its records stay outstanding and the run is blocked.
 
-## Event-time timeline and baseline
+**Stream.** [Live](../src/main/java/reconcile/Live.java) starts a job manager and a task manager as separate processes. A feeder sends 120,027 postings and never waits for the job once the narrated hours are through. The first kill takes the task manager, the second takes both processes, and a new cluster resumes from the newest retained checkpoint. `feedNowAt` shows how many postings had been sent when the job was back.
 
-| UTC minute of replay | Delayed EUR window 0 | Five-minute allowance | Three-hour allowance |
-|---:|---|---:|---:|
-| 4 and 5 | Sale A.1, then another delivery at a distinct offset | 12000 | 12000 |
-| 60 | Hour ends | 12000 | 12000 |
-| 65 | Short allowance expires | 12000 | 12000 |
-| 183 | Refund R.1 for −2500, event minute 7 | 12000 | 9500 |
-| 192 | A.2 revises 12000 to 11000, event minute 20 | 12000 | 8500 |
-| Cutoff and targeted repair | SQL selects latest accepted versions | 8500 | 8500 |
+**Verdict.** The published windows list the offsets they counted. `explain` compares them with the producer's acknowledgements and an independent dump of the topic. No posting may be missing or unexplained, and the report must equal, byte for byte, the one predicted from offsets without any stream. Compose, prepared offline images and kind gave the same totals.
 
-The short policy misses two physical records. Rebuilding the one discrepant window from the immutable rows recovers A.1, A.2 and R.1 in its history. The longer policy needs no repair. Its nominal additional state lifetime is nine occupied buckets × 175 extra minutes = 1,575 bucket-minutes. This is a policy comparison, not a byte, CPU or cloud cost measurement. The finite replay advances its final watermark to infinity.
-
-## Reproduction and limits
-
-These are single observations on an ARM64 development host with a Linux Docker VM, warm Maven and Docker caches and concurrent work. The durations include cleanup when applicable. They are unsuitable for capacity planning.
-
-| Command | Wall time | First emitted short-policy result | Verified convergence |
+| Command | Wall time | Task manager lost to restored | Cluster lost to resubmitted |
 |---|---:|---:|---:|
-| `./run demo` | 27.976 s | 10.287 s | 10.482 s |
-| `./run offline` | 32.024 s | 25.685 s | 26.291 s |
-| `./run kind` | 116.58 s | 19.186 s | 19.410 s |
+| `./run demo` | 119.8 s | 6.0 s | 7.1 s |
+| `./run offline` | 68.5 s | 6.0 s | 10.5 s |
+| `./run kind` | 148.8 s | 6.0 s | 8.6 s |
 
-Measure each command with shell `time`. The two internal durations start immediately before seeding Kafka and exclude compilation, infrastructure startup before the application, and cleanup. First emission is timestamped in the in-process Flink sink. Convergence includes comparison with H2 and the repeated repair. The terminal prints the full table after verification. Simulated minutes and elapsed seconds measure different things.
+Wall times include building and waiting for a free slot on the shared VM. As a negative control, the demo was run once with the partition clock filter disabled. It failed with `The faults changed a published total`.
 
-One command per run after prerequisites, zero manual recovery steps. Docker and kind inventories after cleanup showed zero run containers, matching networks or kind clusters. Two review images deliberately prepared for offline testing and build caches remain until separately removed. No participant study was performed.
+## The €35 example
 
-The standalone `./run compare examples/cutoff.csv examples/producer.csv examples/consumer.csv 5` took 16.554 s including its build and tests. It reported one changed window across four physical offsets. [The negative tests](../src/test/java/reconcile/CompareTest.java) reject a missing partition, changed amount, repeated file, altered manifest, invalid grace and oversized input.
+Three schedules deliver the same purchases in a different order. In `delayed`, a €25 refund arrives at minute 183 and a €10 downward revision at minute 192. The hour ended at minute 60.
 
-## Regression controls
+| Minute | Event | Five minutes of grace | Three hours of grace |
+|---:|---|---:|---:|
+| 4 and 5 | Sale A.1, then the same sale at another offset | €120 | €120 |
+| 60 | Hour ends, first total published | €120 | €120 |
+| 183 | Refund R.1 | €120 | €95 |
+| 192 | A.2 lowers the sale to €110 | €120 | €85 |
+| Repair | Hour rebuilt from the journal | €85 | €85 |
 
-All ten Java tests passed with no skips. [The Beam tests](../src/test/java/reconcile/WindowsTest.java) advance event time at the grace boundary and compare the Flink runner against the independent SQL result. A bundle size of one is intentional. Larger bundles during development allowed records to cross a watermark before processing.
+The repair changes one of nine windows and a second repair changes nothing. Three hours of grace need no repair, for 1,575 extra bucket-minutes of retention over the nine windows.
 
-Run `./run test` once to populate the Maven cache, then `python3 -B ci/mutations.py`. Nine isolated mutations produced nine expected assertion failures. The harness requires an actual failed assertion in the named test. A compilation failure is insufficient.
+## One million postings
 
-| Deliberate defect | Detected by |
-|---|---|
-| Accept unsupported schema, retain conflicting versions, prefer a stale revision, or treat all duplicates as disputed | `revisionOrderConflictAndDuplicate`, four separate runs |
-| Ignore equal-total history differences or discard repaired windows | `equalMoneyDifferentHistory`, two runs |
-| Count a repeated acknowledged offset as another insert | `journalAckBeforeCheckpoint` |
-| Accept changed consumer payloads | `incompleteAlteredAndWrongCutoff` |
-| Force the long allowance for both policies | `sqlAgainstFlink` |
+`./run generate 1000000 720 DIRECTORY` produces 2,160 windows over 30 days with a fixed seed. 90% of postings arrive within two minutes and 0.2% take 3 to 12 hours. About 1% are delivered twice, 3% are revised and 0.1% each contradict themselves or use an unknown schema. These rates are invented and determine the curve.
 
-The untouched source passed again. Both provider adapters compiled and passed their configuration checks. Hosted jobs and hosted CI results are outside this local evidence.
+| Command, 256 MiB heap | 100,000 rows | 1,000,000 rows | 4,000,000 rows |
+|---|---:|---:|---:|
+| `explain` | 2.7 s, 428 MB | 16.9 s, 352 MB | 63.8 s, 365 MB |
+| `compare` | 3.7 s, 395 MB | 17.7 s, 373 MB | |
+| `grace` | 2.6 s, 399 MB | 17.1 s, 335 MB | |
+
+Memory is the peak resident size of the whole process and does not grow with the input. At five minutes of grace 2,159 of 2,160 windows need a repair, because nearly every hour has at least one straggler. [grace.csv](grace.csv) holds the full curve and CI regenerates it together with the chart. Summed over all hours, EUR revenue by SQL is €35,433,810.17. The wrong amount is the sum of absolute hourly errors, so opposite errors do not cancel.
+
+State is given in postings that must stay in Flink at the peak, computed from arrival times. Bytes depend on the state backend and were not measured.
+
+An in-process Flink with a 1 GiB heap consumed the same million postings from a local two-partition topic in 12.6 seconds including startup. Its published windows were fully explained. That run read a finished backlog, so it says nothing about sustained live load.
+
+## Tests
+
+23 JUnit tests pass with no skips. Beam's TestStream appears only here, where an exact watermark is needed.
+
+- 300 random schedules with gaps, repeats, contradictions and stragglers: the causes sum to the drift, which the test recomputes separately.
+- 4 random schedules on a real Flink runner: the offline model predicts every published window.
+- Lost, doubled or altered totals must surface as unexplained.
+- 40 random schedules: the reported grace is sufficient and one minute less is not.
+- A window of 25,000 postings and a sort with hundreds of runs.
+
+`python3 -B ci/mutations.py` plants 20 defects, one at a time, and requires an assertion in the named test to fail. All 20 are detected. CI runs this too.
+
+## Not shown
+
+Loss of the checkpoint storage or of a host, more than one broker, rescaling, sustained throughput and any hosted service.

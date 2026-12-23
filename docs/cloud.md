@@ -11,7 +11,7 @@ These wrappers resolve separate Maven profiles and compare runtime dependencies 
 
 ## Google Managed Kafka → Dataflow → BigQuery
 
-The [Google adapter](../cloud/google/Google.java) is a bounded **corrected snapshot** path. A single Dataflow worker consumes both partitions through the Kafka Java client, verifies all 27 synthetic payloads and groups by schedule, currency and hour. Beam writes nine corrected rows with histories and disputed versions through BigQuery file loads. The local deterministic watermark and process-restart tests remain separate.
+The [Google adapter](../cloud/google/Google.java) is a bounded **corrected snapshot** path. A single Dataflow worker consumes both partitions through the Kafka Java client, verifies all 27 synthetic payloads and groups by schedule, currency and hour. Beam writes nine corrected rows with histories and disputed versions through BigQuery file loads. The local unbounded stream and its restart tests remain separate.
 
 1. Prepare an isolated project with enabled services, an empty two-partition topic named `synthetic-reconcile`, a regional bucket with an expiration policy and a matching BigQuery dataset. Use an attached private subnet with Private Google Access. Both the seeding host and worker must resolve and reach the managed broker. Confirm the [bootstrap address](https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/view-cluster) and [Dataflow networking requirements](https://docs.cloud.google.com/dataflow/docs/guides/managed-service-for-apache-kafka).
 2. Provide Application Default Credentials through a dedicated workload identity. Grant only the managed Kafka connection and topic operations needed for seeding, including metadata and end-offset reads. The submitting identity needs permission to stage and submit this job and act as its designated worker. Grant that worker Dataflow worker permissions, broker connect and topic read, staging object access, BigQuery job creation and write access limited to the lab dataset. No worker topic write is needed. The [Google login callback](https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/quickstart-java) obtains OAuth tokens in process over SASL_SSL.
@@ -43,7 +43,8 @@ The probe publishes and reads back the same 27 payloads. A provider returning no
 | Authentication | Private plaintext lab | ADC via OAuth, unrun | Managed identity via OAuth, unrun |
 | Idempotent producer | Enabled | Disabled in probe | Disabled in probe |
 | Crash after local sink ACK | Verified | Unmeasured | Unmeasured |
-| Distributed checkpoint or transaction equivalence | Unmeasured | Unmeasured | Unmeasured |
+| Flink restart from checkpoints after process loss | Verified on one host | Unmeasured | Unmeasured |
+| Transaction equivalence | Unmeasured | Unmeasured | Unmeasured |
 | Corrected aggregate | H2 SQL verified | BigQuery sink constructed offline | No analytics sink |
 
 After any hosted attempt stop active jobs, remove only the dedicated topic or event hub, table and staging prefix, revoke lab grants and tear down separately provisioned infrastructure. Check for residual charges. Neither wrapper provisions or deletes cloud infrastructure.
