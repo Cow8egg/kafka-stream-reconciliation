@@ -7,6 +7,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
     <beam>2.79.0</beam>
+    <kafka>4.4.0</kafka>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -33,7 +34,7 @@
     <dependency>
       <groupId>org.apache.kafka</groupId>
       <artifactId>kafka-clients</artifactId>
-      <version>4.4.0</version>
+      <version>${kafka}</version>
     </dependency>
     <dependency>
       <groupId>com.h2database</groupId>
@@ -73,6 +74,10 @@
     <profile>
       <id>local</id>
       <activation><activeByDefault>true</activeByDefault></activation>
+      <properties>
+        <!-- Beam 2.79.0 is built against this client. Its reader needs Consumer.poll(long), which 4.x removed. -->
+        <kafka>3.9.2</kafka>
+      </properties>
       <dependencies>
         <dependency>
           <groupId>org.apache.beam</groupId>
@@ -87,6 +92,29 @@
             <exclusion>
               <groupId>org.lz4</groupId>
               <artifactId>lz4-java</artifactId>
+            </exclusion>
+          </exclusions>
+        </dependency>
+        <dependency>
+          <groupId>org.apache.beam</groupId>
+          <artifactId>beam-sdks-java-io-kafka</artifactId>
+          <version>${beam}</version>
+          <exclusions>
+            <exclusion>
+              <groupId>io.confluent</groupId>
+              <artifactId>*</artifactId>
+            </exclusion>
+            <exclusion>
+              <groupId>com.google.cloud.hosted.kafka</groupId>
+              <artifactId>*</artifactId>
+            </exclusion>
+            <exclusion>
+              <groupId>io.apicurio</groupId>
+              <artifactId>*</artifactId>
+            </exclusion>
+            <exclusion>
+              <groupId>com.squareup.wire</groupId>
+              <artifactId>*</artifactId>
             </exclusion>
           </exclusions>
         </dependency>

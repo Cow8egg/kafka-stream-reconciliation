@@ -26,13 +26,7 @@ final class Broker {
   }
 
   static void seed(Map<String, Object> props, boolean create) throws Exception {
-    if (create)
-      try (var admin = Admin.create(props)) {
-        admin
-            .createTopics(List.of(new NewTopic(TOPIC, 2, (short) 1)))
-            .all()
-            .get(65, TimeUnit.SECONDS);
-      }
+    if (create) create(props, TOPIC);
     try (var check = consumer(props)) {
       if (check.partitionsFor(TOPIC).size() != 2
           || check.endOffsets(PARTS).values().stream().anyMatch(x -> x != 0))
@@ -48,6 +42,15 @@ final class Broker {
             .send(new ProducerRecord<>(TOPIC, Fixtures.partition(row), Event.parse(row).id(), row))
             .get(65, TimeUnit.SECONDS);
       }
+    }
+  }
+
+  static void create(Map<String, Object> props, String topic) throws Exception {
+    try (var admin = Admin.create(props)) {
+      admin
+          .createTopics(List.of(new NewTopic(topic, 2, (short) 1)))
+          .all()
+          .get(65, TimeUnit.SECONDS);
     }
   }
 

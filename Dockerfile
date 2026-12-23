@@ -4,4 +4,4 @@ WORKDIR /app
 COPY --chmod=0555 target/dependency/*.jar lib/
 COPY --chmod=0444 target/reconcile-1.0.0.jar jvm.args ./
 USER 10001:10001
-ENTRYPOINT ["java","@jvm.args","-XX:ActiveProcessorCount=2","-Xmx768m","-cp","reconcile-1.0.0.jar:lib/*","reconcile.Demo"]
+ENTRYPOINT ["java","@jvm.args","-XX:ActiveProcessorCount=2","-Xmx384m","-cp","reconcile-1.0.0.jar:lib/*","reconcile.Demo"]

@@ -8,6 +8,9 @@ case ${1:-} in
     echo '  explain CUTOFF PRODUCER CONSUMER GRACE [WINDOWS]  attribute every cent between stream and SQL'
     echo '  compare CUTOFF PRODUCER CONSUMER GRACE            certify complete exports and repair windows'
     echo '  grace CUTOFF PRODUCER CONSUMER                    price each grace period in errors and state'
+    echo 'On your own Kafka topic:'
+    echo '  stream CLIENT TOPIC OUTPUT GRACE[,GRACE] recorded|live  publish hourly totals until stopped'
+    echo '  export CLIENT TOPIC OUTPUT DIRECTORY              capture cutoff, consumer rows and windows'
     echo 'Laboratory:'
     echo '  generate COUNT HOURS DIRECTORY                    write synthetic exports'
     echo '  demo     kill workers and Flink mid-stream in an isolated Docker Compose network'
@@ -17,8 +20,9 @@ case ${1:-} in
     echo '  offline  run the two previously built local images without pulling'
     exit 0 ;;
   explain) [[ $# == 5 || $# == 6 ]] || exit 2 ;;
-  compare) [[ $# == 5 ]] || exit 2 ;;
+  compare|export) [[ $# == 5 ]] || exit 2 ;;
   grace|generate) [[ $# == 4 ]] || exit 2 ;;
+  stream) [[ $# == 6 ]] || exit 2 ;;
   demo|kind|test|images|offline) [[ $# == 1 ]] || exit 2 ;;
   *) echo 'Try ./run help' >&2; exit 2 ;;
 esac
@@ -41,7 +45,7 @@ build() {
   )
 }
 case $1 in
-  explain|compare|grace|generate)
+  explain|compare|grace|stream|export|generate)
     # Verify once per source state, then start in about a second.
     state=$(cat run pom.xml jvm.args runtime.lock examples/*.csv $(find src -type f | LC_ALL=C sort) | shasum -a 256)
     app="target/tool-${state%% *}"
@@ -56,6 +60,8 @@ case $1 in
       touch "$app/verified"
     fi
     case $1 in
+      stream) main=reconcile.Stream heap=1g; shift ;;
+      export) main=reconcile.Export heap=256m; shift ;;
       generate) main=reconcile.Feed heap=2g; shift ;;
       *) main=reconcile.Compare heap=256m ;;
     esac

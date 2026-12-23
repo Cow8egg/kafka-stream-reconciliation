@@ -70,37 +70,44 @@ public final class Demo {
       rows = journal.snapshot();
     }
     Repair.verifySource(rows);
-    Windows.run(rows, tmp, 5, 180);
-    var first = Windows.read(tmp, 5, true);
-    long estimate = TimeUnit.NANOSECONDS.toMillis(Windows.firstPane(tmp, 5) - start);
-    var shortPolicy = Windows.read(tmp, 5, false);
-    var baseline = Windows.read(tmp, 180, false);
+    long journaled = elapsed(start);
+
+    var live = new Live(tmp, 120_000, 24);
+    start = System.nanoTime();
+    live.run();
+    long streamed = elapsed(start);
     var reference = Reference.query(Fixtures.rows());
-    var dirty = Repair.differences(shortPolicy, reference);
-    var corrected = Repair.replace(shortPolicy, rows, dirty);
+    var first = Windows.read(live.output(), Live.SHORT, true);
+    var shortPolicy = Windows.read(live.output(), Live.SHORT, false);
+    var baseline = Windows.read(live.output(), Live.LONG, false);
+    var accepted = new TreeMap<String, Settlement>();
+    for (String key : reference.keySet()) accepted.put(key, onTime(rows, key));
+    var dirty = Repair.differences(accepted, reference);
+    var corrected = Repair.replace(accepted, rows, dirty);
     if (!dirty.equals(Set.of("delayed-EUR-0"))
         || !corrected.equals(reference)
-        || !baseline.equals(reference)
         || !Repair.replace(corrected, rows, dirty).equals(corrected))
       throw new IllegalStateException("Reconciliation failed");
-    long convergence = elapsed(start);
     System.out.println("schedule-currency-hour   first   +5m   repair   SQL   +180m");
     for (String k : reference.keySet()) {
       System.out.printf(
           "%-23s %5d %5d %7d %5d %7d%n",
           k,
-          first.get(k).amount(),
-          shortPolicy.get(k).amount(),
+          first.get(k),
+          shortPolicy.get(k),
           corrected.get(k).amount(),
           reference.get(k).amount(),
-          baseline.get(k).amount());
+          baseline.get(k));
+      if (shortPolicy.get(k) != accepted.get(k).amount()
+          || baseline.get(k) != reference.get(k).amount())
+        throw new IllegalStateException("Published total differs from its policy: " + k);
     }
     for (String key : dirty) {
       System.out.println(
           "history "
               + key
               + " "
-              + shortPolicy.get(key).history()
+              + accepted.get(key).history()
               + " -> "
               + corrected.get(key).history());
     }
@@ -129,12 +136,22 @@ public final class Demo {
             + dirty
             + " repeatChanges=0 extraRetentionBucketMinutes="
             + reference.size() * (180 - 5));
+    live.explain(Live.SHORT);
+    live.explain(Live.LONG);
     System.out.println(
-        "firstPaneMs="
-            + estimate
-            + " convergedMs="
-            + convergence
+        "journalMs="
+            + journaled
+            + " streamMs="
+            + streamed
             + " PASS exact amounts, coverage and revision histories at cutoff");
+  }
+
+  private static Settlement onTime(List<String> rows, String key) {
+    return Settlement.of(
+        rows.stream()
+            .map(Event::parse)
+            .filter(e -> e.key().equals(key) && !e.missed(Live.SHORT))
+            .toList());
   }
 
   /**

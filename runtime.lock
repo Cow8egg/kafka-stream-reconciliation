@@ -1,4 +1,5 @@
 00d63838be715eee1cc6d0a4dcd4876d347d8d6b6703c92bf60c0756cbe0d660  target/dependency/beam-model-pipeline-2.79.0.jar
+014b4ef36884478a932641818b080c36a8f8e2e92dc771e800c9d2694f4f83d8  target/dependency/kafka-clients-3.9.2.jar
 02d4a3d385b4ab4ca2708e3d05d2d55285333fcab03fac873e9ad7490ef31d0d  target/dependency/beam-sdks-java-transform-service-launcher-2.79.0.jar
 036bfc8750e21cab53e34bb44bb44dbf0d29fa6d32bb63e5aed3454adedc8948  target/dependency/grpc-auth-1.85.1.jar
 04b6b433367e770541c1912a5a9820d00e0697b71490e56beccbd120e5949e07  target/dependency/google-api-client-2.9.2.jar
@@ -20,7 +21,6 @@
 15dd28c67df847891797b2f9264e47bc20b3c3bdad1d45bd9fbb34c49102af3e  target/dependency/proto-google-cloud-storage-control-v2-2.49.0.jar
 1776b4858528b4cfb1b6f0a5dfc3f7d43a03f902fc5c3dfc845b5cb1915b4f8c  target/dependency/beam-runners-java-fn-execution-2.79.0.jar
 17e542a8e5274b4b080cecd62e6762f19ec43c556279fe079fe3221d45591ec7  target/dependency/flink-metrics-core-2.0.1.jar
-1ab07317eb6633241392449d329dbdc5d9251e6ffc4926860f42dd966e88bdf9  target/dependency/kafka-clients-4.4.0.jar
 1bb3c516f88fdb6a2a1f81edb85d3c49025be4e894d0e7fa02857a26b2172353  target/dependency/grpc-googleapis-1.85.1.jar
 1be6f1df99494fb8659b691802797732aefd72425f2ef75333ee9e5b993923c6  target/dependency/flink-file-sink-common-2.0.1.jar
 1ca783eab752fbb4794f470c17c76e209e103a02eaf87ff75227357d29ac040b  target/dependency/gax-2.91.0.jar
@@ -28,6 +28,7 @@
 1e2da6f9eb65f20a25d9a3186831ed2b3fb14f7a48e1ef8206135ee58cb143d3  target/dependency/joda-time-2.14.0.jar
 1e56d7b058d28b65abd256b8458e3885b674c1d588fa43cd7d1cbb9c7ef2b308  target/dependency/commons-math3-3.6.1.jar
 1efde52c355858d7bcd5394dafc69ece21f83c455b05073047ec9ca3c8b279c5  target/dependency/util-3.1.16.jar
+1f5fbfff9b7427d6832cc3031a3c81413d3e21d9e2551847d9231c28493f9492  target/dependency/avro-1.12.0.jar
 2089958072c9c960639312989994ce189632075d3c89388e6fb799baeffbb464  target/dependency/grpc-grpclb-1.85.1.jar
 21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0  target/dependency/jackson-annotations-2.22.jar
 254b243fcb3f1868ad72a61558d624e707a37fd32db81a582094421fab29904d  target/dependency/beam-model-fn-execution-2.79.0.jar
@@ -52,6 +53,7 @@
 4151b1ec18309573949ded71d61a4dea357056462283a4ba6016866ab44a1f13  target/dependency/beam-model-job-management-2.79.0.jar
 41eb19f6caf2c655ac3139d331f5c34283f2efdb0f0b0e58765a6cc9e27f66bc  target/dependency/opentelemetry-sdk-extension-autoconfigure-spi-1.67.0.jar
 427d6ca4271d914d103c44a952b8b9a639ce064db40037fa6173e65e875ee9b4  target/dependency/proto-google-cloud-logging-v2-0.110.3.jar
+43a3cb5e611c86111689b16e4d6fff3af0cb54735c1e0c07f9615dcf061eeeeb  target/dependency/beam-sdks-java-io-kafka-2.79.0.jar
 44a5f4986a2dd4b791eecb3b0dc6ed1f1305599b4b24e790bd422101560686d2  target/dependency/grpc-context-1.85.1.jar
 4cfbe2cc321d2bdd5d6aa02bd602cb57f1479ddaa9e85cced53f1563d6505c4f  target/dependency/google-cloud-storage-2.79.0.jar
 4d8be16b12dafcde0e8f6d4c09699760c0af1b5f259205e425c5cfca73218d85  target/dependency/google-api-services-iamcredentials-v1-rev20211203-2.0.0.jar
@@ -76,6 +78,7 @@
 628a4c00db9561ff4c608a650d5e7fd66a1e153ccdf1ba3cdc5ac0b7c6518fea  target/dependency/opentelemetry-sdk-common-1.67.0.jar
 62a2ba18b04c0831303eeab4101952bd65feb9e576b20a389a9599753623a49a  target/dependency/proto-google-cloud-secretmanager-v1-2.103.0.jar
 66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9  target/dependency/hamcrest-core-1.3.jar
+671cdb3625bd40293be02a1797fa6978295c800ab195856c27845a148ae4bafd  target/dependency/beam-sdks-java-extensions-avro-2.79.0.jar
 681000289ae3557c1b51bf6f3cd4c344c4314e3422f7b4c7be996ab8450b531b  target/dependency/flink-hadoop-fs-2.0.1.jar
 6853b0b93275fede6a9e4e90f8eb23f337c2ed466b7fd22f48fd210bcddbe10c  target/dependency/google-cloud-kms-2.106.0.jar
 68598c215fa3ab3f9d5c3048a9ee3006df834a7d981b71d3f73e5f83fe8bfc83  target/dependency/gax-httpjson-2.91.0.jar
@@ -89,6 +92,7 @@
 770cd903fa7b604d1f7ef7ba17f84108667294b2b478be8ed1af3bffb4ae0018  target/dependency/commons-text-1.10.0.jar
 77aac11b3c26e1e184dcfe79c55ac6e27967a6dfe1c04146125176940bc64a55  target/dependency/flogger-0.7.4.jar
 78ecb82f6694a03e76a75b984c533b9449c731d9832782bafb906df925d71983  target/dependency/opencensus-impl-core-0.31.1.jar
+793ca8734aa15687e7e64564eab8b6ae9ee2720eae27aa663074682144b1c386  target/dependency/zstd-jni-1.5.6-4.jar
 7a9ab87683a97357a95389ff3cec9684785648076f9b158d44da3becb93bb036  target/dependency/exporter-metrics-0.33.0.jar
 7b52c72156dd7f98b3237a5b35c1d34fba381b21048c89208913ad80a45dfbd7  target/dependency/re2j-1.8.jar
 7c35f46a30150fc9575e0d677142a7727439a6ccb071bb52f889ff46a761b141  target/dependency/flink-connector-datagen-2.0.1.jar
@@ -123,6 +127,7 @@ a31b42bba74a1b83a29cd3a816b00f26096aa808d2581831e575b94fa9aec2c8  target/depende
 a6e101a2f280cb289e83b667f5a9754311be4e26f1090e81829c38278c7a3184  target/dependency/flink-queryable-state-client-java-2.0.1.jar
 a95f1aed7e3f64353ec625c6def72a0caaf06b6c53970f578fdd513dafd995fd  target/dependency/opentelemetry-semconv-1.29.0-alpha.jar
 aba81efa678b621203fb89aeff81d6f126f7a9dd709401e5609c42976684ae23  target/dependency/javassist-3.24.0-GA.jar
+ad4e2892e4282378d408f7b931c7b71a5db5d574bd4e1b829456582864ab73a6  target/dependency/beam-sdks-java-extensions-protobuf-2.79.0.jar
 b246be3f7d813a3e80c5d6a7d1273d7044b201d9d21f998583d73770cd14ae21  target/dependency/beam-runners-core-java-2.79.0.jar
 b278fd4ed0e3019e9bf54b1e3a79cd4b6474376f01e4021db5d4d89eeef38ced  target/dependency/google-extensions-0.7.4.jar
 b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99  target/dependency/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
@@ -139,7 +144,6 @@ c294b7083898e8f66266a1bdb46fb290136511d540cf9b38e0c614158ef9f5a8  target/depende
 c77feeffce308d5e5de7b40cda5e1ff6ab083bc677a6471ecf177053a13613d8  target/dependency/flink-shaded-jackson-2.15.3-19.0.jar
 c7b478503ec524e55df19b424d46d27c8a68aeb801664fadd4f069b71f52d0f6  target/dependency/perfmark-api-0.27.0.jar
 c862a1d783652405512e26443f6139e6586f335086e5e1f1dca2b0c4e338a174  target/dependency/opencensus-contrib-grpc-metrics-0.31.1.jar
-c9043e2da8a16c13b6cd7661a5cb56685a573c3546ef4bd0ead67b0b67c2e107  target/dependency/zstd-jni-1.5.7-17.jar
 c9382406db678db3f8a9b1312ec755047e7e781c1aec1630e158237aa2b78c6d  target/dependency/flink-shaded-zookeeper-3-3.7.2-19.0.jar
 ca5717ace91ce71a6f5dab1d8be7d808ed7a97fccb09a86136647ba5afe57e22  target/dependency/opencensus-exporter-stats-stackdriver-0.31.1.jar
 cb91640750dc5464350a1ee991386b8e57c77d2c5470432475f375c3196b7b80  target/dependency/grpc-rls-1.85.1.jar
