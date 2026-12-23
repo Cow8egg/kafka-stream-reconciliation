@@ -12,7 +12,7 @@ if [[ -n ${CI:-} ]]; then
   flake8 --max-line-length=105 ci
   mypy --cache-dir=/dev/null --check-untyped-defs ci
 fi
-curl -fsSL --retry 2 --max-time 100 https://repo.maven.apache.org/maven2/com/google/googlejavaformat/google-java-format/1.29.0/google-java-format-1.29.0-all-deps.jar -o "$scratch/format.jar"
+curl -fsSL --retry 5 --retry-all-errors --max-time 100 https://repo.maven.apache.org/maven2/com/google/googlejavaformat/google-java-format/1.29.0/google-java-format-1.29.0-all-deps.jar -o "$scratch/format.jar"
 echo "aeb4e1831d56011e7e06f3393c4e17340c7cca0fd7ba9076ab8dc0624759f7f0  $scratch/format.jar" | shasum -a 256 -c -
 java -jar "$scratch/format.jar" --dry-run --set-exit-if-changed src/{main,test}/java/reconcile/*.java cloud/*.java cloud/*/*.java
 ./run demo
