@@ -8,16 +8,21 @@ import java.util.stream.Collectors;
  */
 record Settlement(long amount, String history, String conflicts) {
   static Settlement resolve(Iterable<String> rows) {
+    List<Event> events = new ArrayList<>();
+    for (String row : rows) events.add(Event.parse(row));
+    return of(events);
+  }
+
+  static Settlement of(Iterable<Event> events) {
     Map<String, Event> versions = new TreeMap<>();
     Set<String> disputed = new TreeSet<>();
-    for (String row : rows) {
-      Event e = Event.parse(row);
+    for (Event e : events) {
       if (e.schema() != 1) continue;
       Event old = versions.putIfAbsent(e.version(), e);
       if (old != null && !old.payload().equals(e.payload())) disputed.add(e.version());
     }
     disputed.forEach(versions::remove);
-    Map<String, Event> latest = new TreeMap<>();
+    Map<String, Event> latest = new HashMap<>();
     for (Event e : versions.values())
       latest.merge(e.id(), e, (a, b) -> a.revision() > b.revision() ? a : b);
     long amount = latest.values().stream().mapToLong(Event::cents).reduce(0L, Math::addExact);

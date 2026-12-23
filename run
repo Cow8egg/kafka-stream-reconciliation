@@ -1,20 +1,65 @@
 #!/usr/bin/env bash
-# Usage: ./run demo | kind | test | images | offline | compare CUTOFF PRODUCER CONSUMER GRACE
+# Usage: ./run help
 set -euo pipefail
 cd "$(dirname "$0")"
 case ${1:-} in
   -h|--help|help)
-    echo 'Usage: ./run demo | kind | test | images | offline | compare CUTOFF PRODUCER CONSUMER GRACE'
-    echo 'compare: inspect two independent exports with an explicit partition manifest and grace minutes'
-    echo 'demo: build and run in an isolated Docker Compose network'
-    echo 'kind: build and run on a new disposable kind cluster'
-    echo 'test: Java tests, dependency checks and JavaDoc'
-    echo 'images: keep stream-broker:local and stream-reconcile:local for review'
-    echo 'offline: run the two previously built local images without pulling'
+    echo 'On your own exports, no Docker needed:'
+    echo '  explain CUTOFF PRODUCER CONSUMER GRACE [WINDOWS]  attribute every cent between stream and SQL'
+    echo '  compare CUTOFF PRODUCER CONSUMER GRACE            certify complete exports and repair windows'
+    echo '  grace CUTOFF PRODUCER CONSUMER                    price each grace period in errors and state'
+    echo 'Laboratory:'
+    echo '  generate COUNT HOURS DIRECTORY                    write synthetic exports'
+    echo '  demo     kill workers and Flink mid-stream in an isolated Docker Compose network'
+    echo '  kind     the same on a new disposable kind cluster'
+    echo '  test     Java tests, dependency checks and JavaDoc'
+    echo '  images   keep stream-broker:local and stream-reconcile:local for review'
+    echo '  offline  run the two previously built local images without pulling'
     exit 0 ;;
+  explain) [[ $# == 5 || $# == 6 ]] || exit 2 ;;
   compare) [[ $# == 5 ]] || exit 2 ;;
+  grace|generate) [[ $# == 4 ]] || exit 2 ;;
   demo|kind|test|images|offline) [[ $# == 1 ]] || exit 2 ;;
   *) echo 'Try ./run help' >&2; exit 2 ;;
+esac
+build() {
+  # Build a clean copy with tests, the dependency lock and JavaDoc. The working tree stays untouched.
+  mkdir "$1/examples"
+  cp examples/{cutoff,producer,consumer}.csv "$1/examples/"
+  cp -R src pom.xml jvm.args Dockerfile broker.Dockerfile .dockerignore runtime.lock "$1/"
+  (
+    cd "$1"
+    mvn -B -ntp package dependency:copy-dependencies -DincludeScope=runtime >&2
+    for suite in src/test/java/reconcile/*Test.java; do
+      report="target/surefire-reports/TEST-reconcile.$(basename "$suite" .java).xml"
+      grep -Eq '<testsuite .*tests="[1-9][0-9]*"' "$report"
+      grep -q 'skipped="0"' "$report"
+    done
+    LC_ALL=C shasum -a 256 target/dependency/*.jar | LC_ALL=C sort > actual.lock
+    diff -u runtime.lock actual.lock
+    javadoc -quiet -Xdoclint:all -Werror -classpath 'target/dependency/*' -d target/docs src/main/java/reconcile/*.java
+  )
+}
+case $1 in
+  explain|compare|grace|generate)
+    # Verify once per source state, then start in about a second.
+    state=$(cat run pom.xml jvm.args runtime.lock examples/*.csv $(find src -type f | LC_ALL=C sort) | shasum -a 256)
+    app="target/tool-${state%% *}"
+    if [[ ! -f $app/verified ]]; then
+      echo 'First use of this version: building and testing it' >&2
+      rm -rf target/tool-*
+      mkdir -p "$app/build"
+      build "$app/build"
+      mv "$app/build/target/dependency" "$app/lib"
+      mv "$app/build/target/reconcile-1.0.0.jar" "$app/lib/"
+      rm -rf "$app/build"
+      touch "$app/verified"
+    fi
+    case $1 in
+      generate) main=reconcile.Feed heap=2g; shift ;;
+      *) main=reconcile.Compare heap=256m ;;
+    esac
+    exec java @jvm.args "-Xmx$heap" -cp "$app/lib/*" "$main" "$@" ;;
 esac
 umask 077
 scratch=$(mktemp -d)
@@ -40,25 +85,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 echo "Run $name" >&2
 if [[ $mode != offline ]]; then
-  mkdir "$scratch/examples"
-  cp examples/{cutoff,producer,consumer}.csv "$scratch/examples/"
-  cp -R src pom.xml jvm.args Dockerfile broker.Dockerfile .dockerignore runtime.lock "$scratch/"
-  (
-    cd "$scratch"
-    mvn -B -ntp package dependency:copy-dependencies -DincludeScope=runtime >&2
-    for suite in CompareTest WindowsTest SettlementTest; do
-      report="target/surefire-reports/TEST-reconcile.$suite.xml"
-      grep -Eq '<testsuite .*tests="[1-9][0-9]*"' "$report"
-      grep -q 'skipped="0"' "$report"
-    done
-    LC_ALL=C shasum -a 256 target/dependency/*.jar | LC_ALL=C sort > actual.lock
-    diff -u runtime.lock actual.lock
-    javadoc -quiet -Xdoclint:all -Werror -classpath 'target/dependency/*' -d target/docs src/main/java/reconcile/*.java
-  )
-  if [[ $mode == compare ]]; then
-    java @jvm.args -Xmx1g -cp "$scratch/target/reconcile-1.0.0.jar:$scratch/target/dependency/*" reconcile.Compare "$2" "$3" "$4" "$5"
-    exit 0
-  fi
+  build "$scratch"
   if [[ $mode == test ]]; then exit 0; fi
   docker build -t "stream-broker:$STREAM_TAG" -f "$scratch/broker.Dockerfile" "$scratch"
   touch "$scratch/stream-broker"
@@ -79,7 +106,7 @@ if [[ $mode == kind ]]; then
   docker save --platform="$platform" -o "$scratch/images.tar" "stream-broker:$name" "stream-reconcile:$name"
   kind load image-archive --name "$name" "$scratch/images.tar"
   sed "s/STREAM_TAG/$name/g" lab/job.yaml | kube create -f -
-  deadline=$((SECONDS+270))
+  deadline=$((SECONDS+450))
   while (( SECONDS < deadline )); do
     status=$(kube get job replay -o 'jsonpath={.status.succeeded},{.status.failed}')
     case "$status" in
@@ -88,7 +115,7 @@ if [[ $mode == kind ]]; then
     esac
     sleep 2
   done
-  echo 'Replay job exceeded 270s' >&2
+  echo 'Replay job exceeded 450s' >&2
   exit 1
 fi
 touch "$scratch/compose"

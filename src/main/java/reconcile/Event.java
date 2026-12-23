@@ -1,6 +1,7 @@
 package reconcile;
 
-import java.util.*;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /** One posting. Times are UTC minutes since the selected epoch. */
 record Event(
@@ -14,20 +15,25 @@ record Event(
     long cents,
     String order,
     String kind) {
+  private static final Pattern LABEL = Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,31}");
+  private static final Pattern NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,39}");
+  private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
+  private static final Set<String> KINDS = Set.of("sale", "revision", "refund");
+
   Event {
-    if (!schedule.matches("[A-Za-z][A-Za-z0-9_]{0,31}")
-        || !id.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,39}")
-        || !order.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,39}")
+    if (!LABEL.matcher(schedule).matches()
+        || !NAME.matcher(id).matches()
+        || !NAME.matcher(order).matches()
         || revision < 1
         || revision > 99
         || time < 0
         || arrival < time
         || arrival > 999999999
         || schema < 1
-        || !currency.matches("[A-Z]{3}")
+        || !CURRENCY.matcher(currency).matches()
         || cents < -1000000000L
         || cents > 1000000000L
-        || !Set.of("sale", "revision", "refund").contains(kind)
+        || !KINDS.contains(kind)
         || (kind.equals("refund") != (cents < 0))
         || (kind.equals("revision") != (revision > 1)))
       throw new IllegalArgumentException("Invalid posting");
@@ -62,7 +68,12 @@ record Event(
     return version() + "@" + time + "=" + cents + "/" + order + "/" + kind;
   }
 
+  /** First minute at which the hour of this posting no longer accepts anything. */
+  int deadline(int grace) {
+    return (time / 60 + 1) * 60 + grace;
+  }
+
   boolean missed(int grace) {
-    return arrival >= (time / 60 + 1) * 60 + grace;
+    return arrival >= deadline(grace);
   }
 }

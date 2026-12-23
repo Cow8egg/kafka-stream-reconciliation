@@ -25,9 +25,24 @@ final class Reference {
         put.executeBatch();
       }
       try (var rs = stmt.executeQuery(new String(in.readAllBytes(), StandardCharsets.UTF_8))) {
-        while (rs.next())
-          result.put(
-              rs.getString(1), new Settlement(rs.getLong(2), rs.getString(3), rs.getString(4)));
+        String bucket = null;
+        long total = 0;
+        var history = new StringJoiner("|");
+        var conflicts = new StringJoiner("|");
+        while (rs.next()) {
+          if (!rs.getString(1).equals(bucket)) {
+            if (bucket != null)
+              result.put(bucket, new Settlement(total, history.toString(), conflicts.toString()));
+            bucket = rs.getString(1);
+            total = rs.getLong(2);
+            history = new StringJoiner("|");
+            conflicts = new StringJoiner("|");
+          }
+          String entry = rs.getString(4);
+          if (entry != null) (rs.getBoolean(3) ? conflicts : history).add(entry);
+        }
+        if (bucket != null)
+          result.put(bucket, new Settlement(total, history.toString(), conflicts.toString()));
       }
     }
     return result;
